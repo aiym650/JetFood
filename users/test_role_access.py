@@ -1,0 +1,65 @@
+from decimal import Decimal
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from orders.models import DeliveryRoute, MenuItem, Order, PromoCode
+from payments.models import Payment
+from restaurants.models import Restaurant
+
+User = get_user_model()
+
+
+@override_settings(ORDER_DELIVERY_FEE='500.00')
+class RoleAccessAndUserFlowTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.customer = User.objects.create_user(
+            username='flow_customer',
+            email='flow_customer@example.com',
+            password='Password123!',
+            role='customer',
+        )
+        self.manager = User.objects.create_user(
+            username='flow_manager',
+            email='flow_manager@example.com',
+            password='Password123!',
+            role='manager',
+        )
+        self.courier = User.objects.create_user(
+            username='flow_courier',
+            email='flow_courier@example.com',
+            password='Password123!',
+            role='delivery',
+        )
+        self.admin = User.objects.create_superuser(
+            username='flow_admin',
+            email='flow_admin@example.com',
+            password='Password123!',
+            role='admin',
+        )
+        self.restaurant = Restaurant.objects.create(
+            name='Flow Kitchen',
+            address='Abay Ave 10',
+            opening_time='09:00',
+            closing_time='22:00',
+            owner=self.manager,
+        )
+        self.dish = MenuItem.objects.create(
+            restaurant=self.restaurant,
+            name='Classic Burger',
+            category='Burgers',
+            price=Decimal('2000.00'),
+        )
+        self.promo = PromoCode.objects.create(
+            code='FLOW10',
+            kind='percent',
+            value=Decimal('10.00'),
+        )
+
+    def test_unauthenticated_endpoints_require_token(self):
+        client = APIClient()
+        for url in ('/api/auth/profile/', '/api/orders/', '/api/analytics/analysis/', '/api/loyalty/'):
+            response = client.get(url)
+            self.assertEqual(response.status_code, 401, url)
