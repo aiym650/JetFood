@@ -6,6 +6,7 @@ import { ApiListResponse, getApiListResults } from '../shared/api-list';
 import { I18nService } from '../i18n/i18n.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timer } from 'rxjs';
+import { NotificationStatus } from './notification-status';
 
 interface NotificationRecord {
   id: number;
@@ -34,6 +35,7 @@ export class NotificationsComponent implements OnInit {
     private http: HttpClient,
     private changeDetector: ChangeDetectorRef,
     private destroyRef: DestroyRef,
+    private notificationStatus: NotificationStatus,
     public i18n: I18nService
   ) {
     this.i18n.currentLang$.pipe(takeUntilDestroyed()).subscribe(() => this.changeDetector.markForCheck());
@@ -57,6 +59,7 @@ export class NotificationsComponent implements OnInit {
       next: (data: any) => {
         this.notifications = data;
         this.unreadCount = this.notifications.filter((n: any) => !n.is_read).length;
+        this.notificationStatus.setHasUnread(this.notifications);
         this.loading = false;
         this.changeDetector.markForCheck();
       },

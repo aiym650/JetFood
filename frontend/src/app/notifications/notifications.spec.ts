@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NotificationsComponent } from './notifications';
+import { NotificationStatus } from './notification-status';
 import { I18nService } from '../i18n/i18n.service';
 
 describe('NotificationsComponent', () => {
@@ -77,6 +78,32 @@ describe('NotificationsComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('New restaurant review');
     expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/admin?reviewId=42');
+  });
+
+  it('updates the shared unread state after loading and reading a notification', () => {
+    let hasUnread = false;
+    const subscription = TestBed.inject(NotificationStatus).hasUnread$.subscribe(value => hasUnread = value);
+    const unreadNotification = {
+      id: 20,
+      notification_type: 'system',
+      title: 'New restaurant review',
+      message: 'A new review was submitted for Test Restaurant.',
+      is_read: false,
+      link: '/admin?reviewId=42',
+      created_at: '2026-11-09T10:00:00Z',
+    };
+
+    httpTesting.expectOne('http://localhost:8000/api/auth/notifications/').flush([unreadNotification]);
+    expect(hasUnread).toBe(true);
+
+    component.markAsRead(unreadNotification.id);
+    httpTesting.expectOne('http://localhost:8000/api/auth/notifications/20/').flush({});
+    httpTesting.expectOne('http://localhost:8000/api/auth/notifications/').flush([
+      { ...unreadNotification, is_read: true },
+    ]);
+
+    expect(hasUnread).toBe(false);
+    subscription.unsubscribe();
   });
 
   it('translates existing delivery notifications and controls into Kazakh', () => {

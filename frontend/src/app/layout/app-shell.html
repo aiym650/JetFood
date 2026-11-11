@@ -14,6 +14,7 @@
     <div class="toolbar-actions">
       <a class="toolbar-icon-button" routerLink="/notifications" [attr.aria-label]="i18n.t('notifications')" [title]="i18n.t('notifications')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10M10 21h4"/></svg>
+        <span *ngIf="hasUnreadNotifications$ | async" class="toolbar-notification-dot" aria-hidden="true"></span>
       </a>
       <a class="toolbar-profile" routerLink="/profile" [attr.aria-label]="i18n.t('profile')">
         <span class="toolbar-avatar" aria-hidden="true">{{ currentUser?.username?.charAt(0)?.toUpperCase() }}</span>

@@ -95,6 +95,7 @@
 }
 
 .toolbar-icon-button {
+  position: relative;
   width: 42px;
   height: 42px;
   border: 1px solid #f0e8e1;
@@ -102,6 +103,17 @@
   background: #fff;
   color: #56504c;
   transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.toolbar-notification-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e53935;
 }
 
 .toolbar-icon-button:hover {
