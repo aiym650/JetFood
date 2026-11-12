@@ -63,3 +63,31 @@ class RoleAccessAndUserFlowTests(TestCase):
         for url in ('/api/auth/profile/', '/api/orders/', '/api/analytics/analysis/', '/api/loyalty/'):
             response = client.get(url)
             self.assertEqual(response.status_code, 401, url)
+
+    def test_role_permissions_for_users_and_analytics(self):
+        client = APIClient()
+
+        client.force_authenticate(self.customer)
+        customer_users = client.get('/api/auth/users/')
+        self.assertEqual(customer_users.status_code, 200)
+        self.assertEqual(len(customer_users.data['results']), 1)
+        self.assertEqual(customer_users.data['results'][0]['id'], self.customer.id)
+        self.assertEqual(client.get('/api/analytics/analysis/').status_code, 403)
+        self.assertEqual(
+            client.post(f'/api/auth/users/{self.customer.id}/role/', {'role': 'admin'}, format='json').status_code,
+            403,
+        )
+
+        client.force_authenticate(self.courier)
+        self.assertEqual(client.get('/api/analytics/analysis/').status_code, 403)
+
+        client.force_authenticate(self.manager)
+        self.assertEqual(client.get('/api/analytics/analysis/').status_code, 200)
+        self.assertEqual(
+            client.post(f'/api/auth/users/{self.customer.id}/role/', {'role': 'manager'}, format='json').status_code,
+            403,
+        )
+
+        client.force_authenticate(self.admin)
+        self.assertEqual(client.get('/api/auth/users/').status_code, 200)
+        self.assertEqual(client.get('/api/analytics/analysis/').status_code, 200)

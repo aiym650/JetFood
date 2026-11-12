@@ -23,6 +23,10 @@ class Command(BaseCommand):
                     raise CommandError(
                         f'{username} already exists with a different role or privilege level.'
                     )
+                if not user.is_active:
+                    raise CommandError(
+                        f'{username} exists but is inactive; activate it before running create_demo_roles.'
+                    )
                 continue
 
             password = secrets.token_urlsafe(18)
