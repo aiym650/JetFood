@@ -33,7 +33,7 @@
     </a>
 
     <a
-      *ngIf="currentUser?.role === 'admin'"
+      *ngIf="currentUser?.role === 'admin' || currentUser?.role === 'manager'"
       routerLink="/admin"
       routerLinkActive="active"
       [attr.aria-label]="i18n.t('admin')"

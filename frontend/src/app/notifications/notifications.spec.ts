@@ -63,6 +63,22 @@ describe('NotificationsComponent', () => {
     expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/orders?orderId=17');
   });
 
+  it('renders a review notification link to the review access page', () => {
+    httpTesting.expectOne('http://localhost:8000/api/auth/notifications/').flush([{
+      id: 19,
+      notification_type: 'system',
+      title: 'New restaurant review',
+      message: 'A new review was submitted for Test Restaurant.',
+      is_read: false,
+      link: '/admin?reviewId=42',
+      created_at: '2026-11-09T10:00:00Z',
+    }]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('New restaurant review');
+    expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/admin?reviewId=42');
+  });
+
   it('translates existing delivery notifications and controls into Kazakh', () => {
     TestBed.inject(I18nService).setLanguage('kk');
     httpTesting.expectOne('http://localhost:8000/api/auth/notifications/').flush([{

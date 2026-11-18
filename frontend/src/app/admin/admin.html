@@ -1,14 +1,14 @@
 <div class="admin-container">
   <div class="admin-header">
     <h1>{{ i18n.t('adminPanel') }}</h1>
-    <button (click)="openUserModal()" class="btn btn-primary">{{ i18n.t('createUser') }}</button>
+    <button *ngIf="isAdmin" (click)="openUserModal()" class="btn btn-primary">{{ i18n.t('createUser') }}</button>
   </div>
 
-  <div *ngIf="error" class="error-message">{{ error }}</div>
+  <div *ngIf="isAdmin && error" class="error-message">{{ error }}</div>
 
-  <div *ngIf="loading" class="loading">{{ i18n.t('loading') }}</div>
+  <div *ngIf="isAdmin && loading" class="loading">{{ i18n.t('loading') }}</div>
 
-  <div *ngIf="!loading" class="users-table">
+  <div *ngIf="isAdmin && !loading" class="users-table">
     <table>
       <thead>
         <tr>
@@ -45,20 +45,27 @@
   </div>
 
   <section class="moderation-section">
-    <h2>Review moderation</h2>
+    <h2>{{ i18n.t('reviews') }}</h2>
     <p *ngIf="moderationError" role="alert">{{ moderationError }}</p>
-    <p *ngIf="moderationReviews.length === 0">No reviews awaiting moderation.</p>
-    <article *ngFor="let review of moderationReviews" class="review-card">
-      <strong>{{ review.user_name }} · {{ review.overall_rating }} / 5</strong>
+    <p *ngIf="reviewsError" role="alert">{{ reviewsError }}</p>
+    <p *ngIf="!reviewsError && reviews.length === 0">No reviews found.</p>
+    <article *ngFor="let review of reviews" class="review-card">
+      <strong>{{ review.user_name }} · {{ review.overall_rating }} / 5 · {{ review.status }}</strong>
       <p>{{ review.comment }}</p>
-<label>{{ i18n.t("reviewDecisionReason") }}<input class="ui-input" [(ngModel)]="reviewReasons[review.id]" maxlength="500" /></label>
-      <button type="button" class="btn btn-primary" (click)="setReviewStatus(review.id, 'published')">Publish</button>
-      <button type="button" class="btn btn-danger" (click)="setReviewStatus(review.id, 'hidden')">Hide</button>
+      <ng-container *ngIf="isAdmin && review.status === 'pending_moderation'">
+        <label>{{ i18n.t("reviewDecisionReason") }}<input class="ui-input" [(ngModel)]="reviewReasons[review.id]" maxlength="500" /></label>
+        <button type="button" class="btn btn-primary" (click)="setReviewStatus(review.id, 'published')">Publish</button>
+        <button type="button" class="btn btn-danger" (click)="setReviewStatus(review.id, 'hidden')">Hide</button>
+      </ng-container>
     </article>
+    <div *ngIf="reviewsPrevious || reviewsNext" class="review-pagination">
+      <button *ngIf="reviewsPrevious" type="button" class="btn btn-secondary" (click)="loadReviews(reviewsPrevious)">Previous reviews</button>
+      <button *ngIf="reviewsNext" type="button" class="btn btn-secondary" (click)="loadReviews(reviewsNext)">More reviews</button>
+    </div>
   </section>
 
   <!-- User Modal -->
-  <div *ngIf="showUserModal" class="modal-overlay" (click)="closeUserModal()">
+  <div *ngIf="isAdmin && showUserModal" class="modal-overlay" (click)="closeUserModal()">
     <div class="modal-content" (click)="$event.stopPropagation()">
       <h2>{{ selectedUser.id ? i18n.t('editUser') : i18n.t('createUser') }}</h2>
       <form (ngSubmit)="saveUser()">

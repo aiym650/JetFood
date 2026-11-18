@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
@@ -14,7 +14,7 @@ from rest_framework.response import Response
 
 from orders.models import Order
 from restaurants.models import Restaurant
-from users.models import User
+from users.models import Notification, User
 from users.notifications import notify_review_reminder
 from .models import Review, ReviewPhoto, ReviewReply, ReviewReport, ReviewReminder
 from .serializers import ReviewSerializer, ReplySerializer
@@ -116,22 +116,21 @@ def create_review(request, order_id):
             record_decision(review, "", reason)
             _save_photos(request, review)
             recalculate_rating(restaurant.id, order.delivery_person_id)
+            recipients = User.objects.filter(
+                Q(role__in=("admin", "manager")) | Q(pk=restaurant.owner_id)
+            ).distinct()
+            for recipient in recipients:
+                Notification.objects.create(
+                    user=recipient,
+                    notification_type="system",
+                    title="New restaurant review",
+                    message=f"A new review was submitted for {restaurant.name}.",
+                    link=f"/admin?reviewId={review.pk}",
+                )
     except IntegrityError:
-        return Response({"detail": "A review already exists for this order."}, status=status.HTTP_409_CONFLICT)
-
-    from users.models import Notification, User
-    recipients = list(User.objects.filter(role="admin"))
-    if restaurant.owner_id:
-        recipients.append(restaurant.owner)
-    recipients = {recipient.id: recipient for recipient in recipients}
-    for recipient in recipients.values():
-        Notification.objects.create(
-            user=recipient,
-            notification_type="system",
-            title="New restaurant review",
-            message=f"A new review was submitted for {restaurant.name}.",
-            link=f"/restaurants/{restaurant.id}",
-        )
+        if Review.objects.filter(order=order).exists():
+            return Response({"detail": "A review already exists for this order."}, status=status.HTTP_409_CONFLICT)
+        raise
 
     transaction.on_commit(lambda: analyze_sentiment_async(review.id))
     return Response(ReviewSerializer(review, context={"request": request}).data, status=status.HTTP_201_CREATED)
@@ -307,9 +306,18 @@ def report_review(request, review_id):
 @api_view(["GET"])
 @permission_classes([permissions.IsAuthenticated])
 def admin_reviews(request):
-    if request.user.role != "admin":
-        raise PermissionDenied("Administrator role required.")
+    if request.user.role not in ("admin", "manager"):
+        raise PermissionDenied("Administrator or manager role required.")
     queryset = Review.objects.select_related("user", "restaurant", "courier").prefetch_related("photos", "reply")
+    review_id = request.query_params.get("review_id")
+    if review_id is not None:
+        try:
+            review_id = int(review_id)
+        except ValueError:
+            raise ValidationError({"review_id": "Review ID must be a positive integer."})
+        if review_id < 1:
+            raise ValidationError({"review_id": "Review ID must be a positive integer."})
+        queryset = queryset.filter(pk=review_id)
     review_status = request.query_params.get("status")
     if review_status:
         if review_status not in dict(Review.STATUS_CHOICES):

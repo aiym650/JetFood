@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
+import { Auth } from '../auth';
 import { ApiListResponse, getApiListResults } from '../shared/api-list';
 import { I18nService } from '../i18n/i18n.service';
 
@@ -20,7 +21,11 @@ export class AdminComponent implements OnInit {
   showUserModal = false;
   loading = false;
   error = '';
-  moderationReviews: any[] = [];
+  isAdmin = false;
+  reviews: any[] = [];
+  reviewsError = '';
+  reviewsNext: string | null = null;
+  reviewsPrevious: string | null = null;
 
   newUser = {
     username: '',
@@ -34,6 +39,7 @@ export class AdminComponent implements OnInit {
 
   constructor(
     private http: HttpClient,
+    private auth: Auth,
     private route: ActivatedRoute,
     private changeDetector: ChangeDetectorRef,
     public i18n: I18nService
@@ -44,14 +50,28 @@ export class AdminComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadUsers();
-    this.loadModeration();
+    this.isAdmin = this.auth.getCurrentUser()?.role === 'admin';
+    if (this.isAdmin) {
+      this.loadUsers();
+    }
+    this.loadReviews();
   }
 
-  loadModeration(): void {
-    this.http.get<any>('http://localhost:8000/api/admin/reviews?status=pending_moderation').subscribe({
+  loadReviews(url: string | null = null): void {
+    const reviewId = this.route.snapshot.queryParamMap.get('reviewId');
+    const endpoint = url ?? (reviewId
+      ? `http://localhost:8000/api/admin/reviews?review_id=${encodeURIComponent(reviewId)}`
+      : 'http://localhost:8000/api/admin/reviews');
+    this.http.get<any>(endpoint).subscribe({
       next: (page) => {
-        this.moderationReviews = page.results ?? [];
+        this.reviews = page.results ?? [];
+        this.reviewsNext = page.next ?? null;
+        this.reviewsPrevious = page.previous ?? null;
+        this.reviewsError = '';
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.reviewsError = 'Could not load reviews.';
         this.changeDetector.markForCheck();
       },
     });
@@ -61,12 +81,14 @@ export class AdminComponent implements OnInit {
   moderationError = '';
 
   setReviewStatus(reviewId: number, reviewStatus: 'published' | 'hidden'): void {
+    if (!this.isAdmin) return;
     if (reviewStatus === 'hidden' && !this.reviewReasons[reviewId]?.trim()) return;
     this.moderationError = '';
-    const review = this.moderationReviews.find(item => item.id === reviewId);
+    const review = this.reviews.find(item => item.id === reviewId && item.status === 'pending_moderation');
+    if (!review) return;
     this.http.patch(`http://localhost:8000/api/admin/reviews/${reviewId}/status`, { status: reviewStatus, reason: this.reviewReasons[reviewId] ?? "", updated_at: review?.updated_at }).subscribe({
-      next: () => this.loadModeration(),
-      error: () => { this.moderationError = this.i18n.t('reviewDecisionConflict'); this.loadModeration(); },
+      next: () => this.loadReviews(),
+      error: () => { this.moderationError = this.i18n.t('reviewDecisionConflict'); this.loadReviews(); },
     });
   }
 

@@ -60,7 +60,7 @@ export const routes: Routes = [
         path: 'admin',
         loadComponent: () => import('./admin/admin').then(module => module.AdminComponent),
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['admin', 'manager'] },
       },
       {
         path: 'notifications',

@@ -1,9 +1,12 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from orders.models import MenuItem, Order
 from restaurants.models import Restaurant
-from users.models import User
+from users.models import Notification, User
 from .models import Review
 
 
@@ -70,6 +73,101 @@ class ReviewApiTests(TestCase):
         self.client.force_authenticate(other)
         response = self.client.post(f"/api/orders/{self.order.id}/review", self.payload(), format="multipart")
         self.assertEqual(response.status_code, 403)
+
+    def test_admin_and_manager_can_view_reviews(self):
+        def create_review(order, status):
+            return Review.objects.create(
+                order=order,
+                user=self.customer,
+                restaurant=self.restaurant,
+                courier=self.courier,
+                restaurant_rating=5,
+                food_rating=4,
+                courier_rating=5,
+                delivery_speed_rating=4,
+                overall_rating=4.5,
+                comment=f"Review with status {status}",
+                status=status,
+            )
+
+        old_review = create_review(self.order, Review.STATUS_PUBLISHED)
+        Review.objects.filter(pk=old_review.pk).update(created_at=timezone.now() - timedelta(days=730))
+        for index, review_status in enumerate((Review.STATUS_PENDING, Review.STATUS_HIDDEN), start=2):
+            order = Order.objects.create(
+                order_number=f"TEST-{index}",
+                customer=self.customer,
+                delivery_person=self.courier,
+                status="delivered",
+                total_amount="10.00",
+                delivery_address="Test address",
+            )
+            create_review(order, review_status)
+
+        for role in ("admin", "manager"):
+            with self.subTest(role=role):
+                user = User.objects.create_user(username=f"{role}-review-viewer", password="pass", role=role)
+                self.client.force_authenticate(user)
+                response = self.client.get("/api/admin/reviews")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    {review["status"] for review in response.data["results"]},
+                    {Review.STATUS_PUBLISHED, Review.STATUS_PENDING, Review.STATUS_HIDDEN},
+                )
+
+    def test_new_review_notifies_admin_and_manager_and_each_can_open_it(self):
+        admin = User.objects.create_user(username="review-notification-admin", role="admin")
+        manager = User.objects.create_user(username="review-notification-manager", role="manager")
+        created = self.client.post(f"/api/orders/{self.order.id}/review", self.payload(), format="multipart")
+        self.assertEqual(created.status_code, 201)
+        review_id = created.data["id"]
+
+        review_notifications = Notification.objects.filter(
+            title="New restaurant review",
+            user__in=(admin, manager),
+        )
+        self.assertEqual(review_notifications.count(), 2)
+        self.assertCountEqual(
+            review_notifications.values_list("user__role", flat=True),
+            ["admin", "manager"],
+        )
+
+        for recipient in (admin, manager):
+            with self.subTest(role=recipient.role):
+                self.client.force_authenticate(recipient)
+                notifications = self.client.get("/api/auth/notifications/")
+                self.assertEqual(notifications.status_code, 200)
+                results = notifications.data.get("results", notifications.data)
+                notification = next(
+                    item for item in results if item["title"] == "New restaurant review"
+                )
+                self.assertEqual(notification["link"], f"/admin?reviewId={review_id}")
+
+                opened_review = self.client.get(f"/api/admin/reviews?review_id={review_id}")
+                self.assertEqual(opened_review.status_code, 200)
+                review_results = opened_review.data["results"]
+                self.assertEqual(len(review_results), 1)
+                self.assertEqual(review_results[0]["id"], review_id)
+
+    def test_customer_cannot_view_admin_review_list(self):
+        response = self.client.get("/api/admin/reviews")
+        self.assertEqual(response.status_code, 403)
+
+    def test_manager_cannot_moderate_reviews(self):
+        payload = self.payload()
+        payload["comment"] = "This is shit"
+        created = self.client.post(f"/api/orders/{self.order.id}/review", payload, format="multipart")
+        self.assertEqual(created.status_code, 201)
+        manager = User.objects.create_user(username="review-manager", password="pass", role="manager")
+        self.client.force_authenticate(manager)
+
+        response = self.client.patch(
+            f"/api/admin/reviews/{created.data['id']}/status",
+            {"status": Review.STATUS_PUBLISHED, "updated_at": created.data["updated_at"]},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Review.objects.get(pk=created.data["id"]).status, Review.STATUS_PENDING)
 
     def test_profanity_sends_review_to_moderation(self):
         payload = self.payload()
