@@ -91,3 +91,25 @@ class RoleAccessAndUserFlowTests(TestCase):
         client.force_authenticate(self.admin)
         self.assertEqual(client.get('/api/auth/users/').status_code, 200)
         self.assertEqual(client.get('/api/analytics/analysis/').status_code, 200)
+
+    def test_promo_quote_validation_and_discount(self):
+        client = APIClient()
+        client.force_authenticate(self.customer)
+
+        valid_quote = client.post(
+            '/api/orders/quote/',
+            {'promo_code': 'flow10', 'items': [{'item_id': self.dish.id, 'quantity': 2}]},
+            format='json',
+        )
+        self.assertEqual(valid_quote.status_code, 200, valid_quote.data)
+        self.assertEqual(str(valid_quote.data['items_amount']), '4000.00')
+        self.assertEqual(str(valid_quote.data['discount_amount']), '400.00')
+        self.assertEqual(str(valid_quote.data['total_amount']), '4100.00')
+
+        invalid_quote = client.post(
+            '/api/orders/quote/',
+            {'promo_code': 'MISSING99', 'items': [{'item_id': self.dish.id, 'quantity': 1}]},
+            format='json',
+        )
+        self.assertEqual(invalid_quote.status_code, 400)
+        self.assertEqual(invalid_quote.data.get('promo_error'), 'not_found')

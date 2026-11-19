@@ -15,6 +15,11 @@ def fail(code):
     raise ValidationError({'promo_error': code})
 
 
+def normalize_promo_code(raw_code):
+    """Normalize optional promo code strings without failing on None."""
+    return (raw_code or '').strip().upper()
+
+
 def quote(user, items, code='', consume=False):
     if not items or sum(i['quantity'] for i in items) > 50:
         raise ValidationError({'items': 'Use 1 to 50 dishes.'})
@@ -36,7 +41,7 @@ def quote(user, items, code='', consume=False):
         raise ValidationError({'items': 'One restaurant per order is supported.'})
     fee = money(settings.ORDER_DELIVERY_FEE)
     discount = delivery_discount = Decimal('0.00')
-    code = code.strip().upper()
+    code = normalize_promo_code(code)
     promo = None
     if code:
         promos = PromoCode.objects.all()
