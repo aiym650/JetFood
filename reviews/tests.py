@@ -5,9 +5,10 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from orders.models import MenuItem, Order
+from loyalty.models import LedgerEntry, Wallet
 from restaurants.models import Restaurant
 from users.models import Notification, User
-from .models import Review
+from .models import Review, ReviewDecision
 
 
 class ReviewApiTests(TestCase):
@@ -153,26 +154,45 @@ class ReviewApiTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_manager_cannot_moderate_reviews(self):
-        payload = self.payload()
-        payload["comment"] = "This is shit"
-        created = self.client.post(f"/api/orders/{self.order.id}/review", payload, format="multipart")
-        self.assertEqual(created.status_code, 201)
+        review = Review.objects.create(
+            order=self.order,
+            user=self.customer,
+            restaurant=self.restaurant,
+            courier=self.courier,
+            restaurant_rating=5,
+            food_rating=4,
+            courier_rating=5,
+            delivery_speed_rating=4,
+            overall_rating=4.5,
+            comment="A legacy review awaiting moderation.",
+            status=Review.STATUS_PENDING,
+        )
         manager = User.objects.create_user(username="review-manager", password="pass", role="manager")
         self.client.force_authenticate(manager)
 
         response = self.client.patch(
-            f"/api/admin/reviews/{created.data['id']}/status",
-            {"status": Review.STATUS_PUBLISHED, "updated_at": created.data["updated_at"]},
+            f"/api/admin/reviews/{review.id}/status",
+            {"status": Review.STATUS_PUBLISHED, "updated_at": review.updated_at},
             format="json",
         )
 
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(Review.objects.get(pk=created.data["id"]).status, Review.STATUS_PENDING)
+        self.assertEqual(Review.objects.get(pk=review.id).status, Review.STATUS_PENDING)
 
-    def test_profanity_sends_review_to_moderation(self):
+    def test_profane_review_is_rejected_without_saving_or_side_effects(self):
+        User.objects.create_user(username="review-admin", role="admin")
+        User.objects.create_user(username="review-manager", role="manager")
+        wallet = Wallet.objects.create(user=self.customer, available=500)
         payload = self.payload()
         payload["comment"] = "This is shit"
         response = self.client.post(f"/api/orders/{self.order.id}/review", payload, format="multipart")
-        self.assertEqual(response.status_code, 201)
-        review = Review.objects.get(order=self.order)
-        self.assertEqual(review.status, Review.STATUS_PENDING)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["code"], "review_rejected")
+        self.assertIn("abusive language", response.data["detail"])
+        self.assertFalse(Review.objects.filter(order=self.order).exists())
+        self.assertFalse(ReviewDecision.objects.filter(review__order=self.order).exists())
+        self.assertFalse(Notification.objects.filter(title="New restaurant review").exists())
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.available, 500)
+        self.assertEqual(LedgerEntry.objects.filter(wallet=wallet).count(), 0)

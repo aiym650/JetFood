@@ -872,15 +872,23 @@ export class OrdersPage implements OnInit {
     const reviewId = this.editingReviews[orderId];
     const submission = reviewId ? this.http.patch(`http://localhost:8000/api/reviews/${reviewId}`, multipart) : this.http.post(`http://localhost:8000/api/orders/${orderId}/review`, multipart);
     submission.subscribe({
-      next: () => {
+      next: (review: any) => {
         this.reviewSubmitting[orderId] = false;
         this.reviewSuccess[orderId] = 'success';
+        this.ownReviews[orderId] = review;
         this.loadOrders();
         this.changeDetector.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.reviewSubmitting[orderId] = false;
-        this.reviewError[orderId] = error.error?.detail ?? Object.values(error.error ?? {}).flat().join(' ') ?? this.i18n.t('reviewTextValidation');
+        const detail = error.error?.detail;
+        const fieldErrors = Object.values(error.error ?? {})
+          .flat()
+          .filter((message): message is string => typeof message === 'string')
+          .join(' ');
+        this.reviewError[orderId] = typeof detail === 'string'
+          ? detail
+          : fieldErrors || this.i18n.t('reviewTextValidation');
         this.changeDetector.markForCheck();
       },
     });

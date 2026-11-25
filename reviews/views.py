@@ -100,6 +100,11 @@ def create_review(request, order_id):
 
     average = Decimal(str(average)).quantize(Decimal("0.01"))
     review_status, reason = screen(comment)
+    if review_status is None:
+        return Response(
+            {"detail": reason, "code": "review_rejected"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     try:
         with transaction.atomic():
             review = Review.objects.create(
@@ -153,7 +158,12 @@ def update_review(request, review_id):
         "restaurant_rating", "food_rating", "courier_rating", "delivery_speed_rating"
     )}
     overall = Decimal(str(sum(ratings.values()) / 4)).quantize(Decimal("0.01"))
-    status_value, reason = screen(comment, edited=True)
+    status_value, reason = screen(comment)
+    if status_value is None:
+        return Response(
+            {"detail": reason, "code": "review_rejected"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     previous = review.status
     with transaction.atomic():
         for field, value in ratings.items():

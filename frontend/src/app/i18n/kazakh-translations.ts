@@ -200,8 +200,8 @@ export const kazakhTranslations = {
   paymentConfirmed: 'Төлем серверде расталды', paymentFailed: 'Төлем қабылданбады. Сәтсіздік расталғаннан кейін қайталап көре аласыз.',
   paymentCancelled: 'Төлемнің күші жойылды', paymentExpired: 'Төлем мерзімі аяқталды', paymentRefunded: 'Төлем қайтарылды', paymentPartialRefund: 'Төлем ішінара қайтарылды', paymentOpening: 'Төлем беті ашылуда…', backToOrders: 'Тапсырыстарды қарау',
   reviewEdit: 'Пікірімді өзгерту', reviewPending: 'Тексеру күтілуде', reviewApproved: 'Жарияланды', reviewRejected: 'Жарияланбады',
-  reviewRevisionNotice: 'Өзгерткеннен кейін пікір қайта мақұлданғанша жасырын болады.', reviewTextValidation: '10–1000 таңба енгізіп, 1–5 аралығында баға қойыңыз.',
-  reviewSaved: 'Пікір сақталды. Жариялануы тексеру нәтижесіне байланысты.', reviewReason: 'Тексеру себебі', reviewDecisionReason: 'Шешімнің себебі', retryLoad: 'Қайталап көру',
+  reviewRevisionNotice: 'Қабылданған өзгерістер автоматты түрде жарияланады, қабылданбаған өзгерістер сақталмайды.', reviewTextValidation: '10–1000 таңба енгізіп, 1–5 аралығында баға қойыңыз.',
+  reviewSaved: 'Пікір жарияланды.', reviewReason: 'Тексеру себебі', reviewDecisionReason: 'Шешімнің себебі', retryLoad: 'Қайталап көру',
   refundAmountOptional: 'Қайтару сомасы, ₸ (қалған толық сома үшін бос қалдырыңыз)', refundPendingVerification: 'Қайтару нәтижесі әлі расталмады. Қайталап көрмес бұрын төлем күйін тексеріңіз.',
   ledgerKinds: { earn: 'Есептелді', reserve: 'Резервтелді', spend: 'Жұмсалды', release: 'Резерв босатылды', refund: 'Бонустар қайтарылды', adjustment: 'Сыйақыны түзету' },
 };

@@ -66,11 +66,11 @@ describe('Acceptance T01–T06 Support AI (mock backend)', () => {
   });
 });
 
-describe('Acceptance T07–T12 Reviews (mock API)', () => {
+describe('Acceptance Review moderation and status (mock API)', () => {
   let fixture: ComponentFixture<OrdersPage>; let component: OrdersPage; let http: any; let reviews: any[];
   beforeEach(async () => {
     reviews = [{ ...review }];
-    http = { get: vi.fn(() => of(reviews)), post: vi.fn(() => of({ ...review })), patch: vi.fn(() => of({ ...review, status: 'pending_moderation' })) };
+    http = { get: vi.fn(() => of(reviews)), post: vi.fn(() => of({ ...review, status: 'published' })), patch: vi.fn(() => of({ ...review, status: 'published' })) };
     await TestBed.configureTestingModule({ imports: [OrdersPage, ReviewForm], providers: [provideRouter([]), { provide: HttpClient, useValue: http },
       { provide: Orders, useValue: { getOrders: () => of([order]), getDeliveryRoute: () => of(null), getDeliveryCouriers: () => of([]), getRefundRequests: () => of([]) } },
       { provide: Menu, useValue: { getItems: () => of([]) } },
@@ -78,9 +78,32 @@ describe('Acceptance T07–T12 Reviews (mock API)', () => {
     ] }).compileComponents();
     TestBed.inject(I18nService).setLanguage('en'); fixture = TestBed.createComponent(OrdersPage); component = fixture.componentInstance; fixture.detectChanges();
   });
-  it('T07 Submits a valid review and shows acknowledgement', () => {
+  it('T07 Displays the published status returned after submitting a valid review', () => {
+    const publishedReview = { ...review, status: 'published' };
+    reviews[0] = publishedReview;
+    http.post.mockReturnValue(of(publishedReview));
     component.submitReview(91, { ...review, photos: [] }); fixture.detectChanges();
-    expect(http.post).toHaveBeenCalledWith('http://localhost:8000/api/orders/91/review', expect.any(FormData)); expect(component.reviewSuccess[91]).toBeTruthy();
+    component.expandedOrderId = 91; fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();
+    expect(http.post).toHaveBeenCalledWith('http://localhost:8000/api/orders/91/review', expect.any(FormData));
+    expect(component.reviewSuccess[91]).toBeTruthy();
+    expect(component.ownReviews[91].status).toBe('published');
+    expect(fixture.nativeElement.textContent).toContain('Published');
+  });
+  it('Displays the server rejection reason and does not create a review in the UI', () => {
+    const rejection = 'Review rejected: abusive language is not allowed.';
+    http.post.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 400,
+      error: { code: 'review_rejected', detail: rejection },
+    })));
+    component.expandedOrderId = 91;
+    component.ownReviews = {};
+    component.submitReview(91, { ...review, photos: [] });
+    fixture.detectChanges();
+
+    expect(component.reviewError[91]).toBe(rejection);
+    expect(component.reviewSuccess[91]).toBe('');
+    expect(component.ownReviews[91]).toBeUndefined();
+    expect(fixture.nativeElement.textContent).toContain(rejection);
   });
   it('T08 Displays the rejection reason to the author', () => {
     component.ownReviews = { 91: { ...review, status: 'hidden', moderation_reason: 'Remove the private phone number.' } };
@@ -102,10 +125,11 @@ describe('Acceptance T07–T12 Reviews (mock API)', () => {
     for (const bad of [{ ...review, food_rating: 0 }, { ...review, food_rating: 6 }, { ...review, food_rating: 2.5 }, { ...review, comment: 'short' }, { ...review, comment: 'x'.repeat(1001) }]) { form.value = { ...bad, photos: [] }; form.submit(); }
     formFixture.detectChanges(); expect(submitted).not.toHaveBeenCalled(); expect(formFixture.nativeElement.textContent).toContain('10 to 1000');
   });
-  it('T12 Displays pending moderation after a revision', () => {
-    reviews[0].status = 'pending_moderation'; component.beginEditReview(review); component.submitReview(91, { ...review, photos: [] });
+  it('T12 Displays publication after an accepted revision', () => {
+    reviews[0].status = 'published'; component.beginEditReview(review); component.submitReview(91, { ...review, photos: [] });
     component.expandedOrderId = 91; fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Awaiting moderation');
+    expect(component.ownReviews[91].status).toBe('published');
+    expect(fixture.nativeElement.textContent).toContain('Published');
   });
 });
 
