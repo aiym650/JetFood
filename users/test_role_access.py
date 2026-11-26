@@ -113,3 +113,67 @@ class RoleAccessAndUserFlowTests(TestCase):
         )
         self.assertEqual(invalid_quote.status_code, 400)
         self.assertEqual(invalid_quote.data.get('promo_error'), 'not_found')
+
+    def test_jetpoints_cashback_accrual_on_delivered_cash_order(self):
+        client = APIClient()
+        client.force_authenticate(self.customer)
+
+        before = client.get('/api/loyalty/')
+        self.assertEqual(before.status_code, 200)
+        self.assertEqual(str(before.data['available']), '0.00')
+
+        quote_resp = client.post(
+            '/api/orders/quote/',
+            {'items': [{'item_id': self.dish.id, 'quantity': 2}]},
+            format='json',
+        )
+        self.assertEqual(quote_resp.status_code, 200)
+        self.assertEqual(str(quote_resp.data['cashback_forecast']), '200.00')
+
+        order_resp = client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Abay Ave 10, Apt 12',
+                'payment_method': 'cash',
+                'items': [{'item_id': self.dish.id, 'quantity': 2}],
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='denis-jetpoints-1',
+        )
+        self.assertEqual(order_resp.status_code, 201, order_resp.data)
+        order = Order.objects.get(pk=order_resp.data['id'])
+        payment = Payment.objects.get(order=order)
+
+        client.force_authenticate(self.manager)
+        self.assertEqual(
+            client.post(f'/api/orders/{order.id}/assign/', {'delivery_person_id': self.courier.id}, format='json').status_code,
+            200,
+        )
+        for next_status in ('preparing', 'ready_for_pickup'):
+            self.assertEqual(
+                client.post(f'/api/orders/{order.id}/status/', {'status': next_status}, format='json').status_code,
+                200,
+            )
+
+        client.force_authenticate(self.courier)
+        DeliveryRoute.objects.create(
+            order=order,
+            origin_address=self.restaurant.address,
+            origin_latitude=43.238949,
+            origin_longitude=76.889709,
+            destination_latitude=43.245000,
+            destination_longitude=76.915000,
+            route_distance_meters=1800,
+            estimated_duration_seconds=450,
+        )
+        for next_status in ('delivering', 'delivered'):
+            self.assertEqual(
+                client.post(f'/api/orders/{order.id}/status/', {'status': next_status}, format='json').status_code,
+                200,
+            )
+        self.assertEqual(client.post(f'/api/payments/{payment.id}/confirm-cash/', {}, format='json').status_code, 200)
+
+        client.force_authenticate(self.customer)
+        after = client.get('/api/loyalty/')
+        self.assertEqual(after.status_code, 200)
+        self.assertEqual(str(after.data['available']), '200.00')

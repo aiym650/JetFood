@@ -55,7 +55,7 @@ export class LoyaltyPanel implements OnInit, OnDestroy {
   loadMore() {
     if (!this.account?.next_before || this.moreLoading) return;
     this.moreLoading = true; this.moreError = false;
-    this.loyalty.account(this.account.next_before).subscribe({ next: next => {
+    this.loyalty.account(this.account.next_before).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: next => {
       if (this.account) this.account = { ...this.account, has_more: next.has_more, next_before: next.next_before, entries: [...this.account.entries, ...next.entries.filter(row => !this.account!.entries.some(old => old.id === row.id))] };
       this.moreLoading = false; this.cdr.markForCheck();
     }, error: () => { this.moreLoading = false; this.moreError = true; this.cdr.markForCheck(); } });
