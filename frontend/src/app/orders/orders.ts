@@ -742,7 +742,14 @@ export class OrdersPage implements OnInit {
     this.editSuccess = '';
     this.menuService.getItems().subscribe({
       next: (items) => {
-        this.availableMenuItems = items;
+        const orderItemIds = new Set(
+          order.items.map(item => item.menu_item_id).filter((id): id is number => id != null),
+        );
+        const matchedRestaurantId = items.find(item => orderItemIds.has(item.id))?.restaurant;
+        const activeItems = items.filter(item => item.is_active !== false);
+        this.availableMenuItems = matchedRestaurantId
+          ? activeItems.filter(item => item.restaurant === matchedRestaurantId)
+          : activeItems;
         this.changeDetector.markForCheck();
       },
       error: () => {
