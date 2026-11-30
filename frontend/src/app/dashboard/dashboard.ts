@@ -625,6 +625,11 @@ export class Dashboard implements OnInit {
     return this.i18n.t('orderCreateFailed');
   }
 
+  scrollToRestaurants(event: Event): void {
+    event.preventDefault();
+    document.getElementById('restaurants')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
   applyPromo(): void {
     this.appliedPromo = this.promoDraft.trim().toUpperCase();
     this.promoDraft = this.appliedPromo;
@@ -643,12 +648,14 @@ export class Dashboard implements OnInit {
     return this.i18n.t(code ? `promoErrors.${code}` : 'quoteFailed');
   }
 
-  refreshQuote(): void {
+  refreshQuote(preservePromoError = false): void {
     const version = ++this.quoteVersion;
-    this.cartQuote = null;
-    this.promoError = '';
+    if (!preservePromoError) this.promoError = '';
     this.quoteLoading = false;
-    if (!this.cart.length) return;
+    if (!this.cart.length) {
+      this.cartQuote = null;
+      return;
+    }
     this.quoteLoading = true;
     this.ordersService.quote(this.cart.map(line => ({ item_id: line.item.id, quantity: line.quantity })), this.appliedPromo, this.cashbackAmount).subscribe({
       next: quote => {
@@ -659,7 +666,15 @@ export class Dashboard implements OnInit {
       },
       error: error => {
         if (version !== this.quoteVersion) return;
-        this.promoError = error.error?.cashback_amount ? this.i18n.t("cashbackLimitError") : this.promotionError(error);
+        const isCashbackError = Boolean(error.error?.cashback_amount);
+        this.promoError = isCashbackError ? this.i18n.t("cashbackLimitError") : this.promotionError(error);
+        if (isCashbackError) {
+          this.cartQuote = null;
+        } else if (this.appliedPromo) {
+          this.appliedPromo = '';
+          this.refreshQuote(true);
+          return;
+        }
         this.quoteLoading = false;
         this.changeDetector.markForCheck();
       },

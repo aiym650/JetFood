@@ -5,7 +5,7 @@
         <p class="hero-eyebrow">JETFOOD</p>
         <h1>{{ i18n.t('heroTitle') }}</h1>
         <p>{{ i18n.t('heroDescription') }}</p>
-        <a class="hero-order-button" href="#restaurants">{{ i18n.t('orderNow') }} <span aria-hidden="true">→</span></a>
+        <a class="hero-order-button" href="#restaurants" (click)="scrollToRestaurants($event)">{{ i18n.t('orderNow') }} <span aria-hidden="true">→</span></a>
       </div>
       <div class="hero-visual" aria-hidden="true">
         <img src="/assets/demo-food/fries.jpg" alt="" fetchpriority="high" />
@@ -74,7 +74,7 @@
             <span class="highlight-kicker">{{ i18n.t('promoCode') }}</span>
             <h3>{{ i18n.t('homePromoTitle') }}</h3>
             <p>{{ i18n.t('homePromoText') }}</p>
-            <a href="#restaurants">{{ i18n.t('viewMenu') }} <span aria-hidden="true">→</span></a>
+            <a href="#restaurants" (click)="scrollToRestaurants($event)">{{ i18n.t('viewMenu') }} <span aria-hidden="true">→</span></a>
           </div>
           <div class="home-highlight home-highlight-delivery">
             <span class="highlight-icon" aria-hidden="true">⌁</span>
