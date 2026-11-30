@@ -1,7 +1,7 @@
 # JetFood — Food Delivery System
 
-- **Lecture time:** `[TODO: Lecture day and time]`
-- **Group number and name:** `[TODO: Group number and name]`
+- **Lecture time:** `Friday (13:00-16:00)`
+- **Group number and name:** `11`
 - **Team number:** `Team 11`
 - **Project name:** `JetFood — Food Delivery System`
 
