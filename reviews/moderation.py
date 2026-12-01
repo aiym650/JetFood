@@ -25,6 +25,47 @@ def contains_profanity(text):
     return any(word in normalized for word in PROFANITY)
 
 
+def contains_link(text):
+    normalized = unicodedata.normalize("NFKC", text or "").casefold()
+    return bool(re.search(r"(?:https?://|www\.)\S+", normalized))
+
+
+def has_excessive_symbols(text):
+    text = unicodedata.normalize("NFKC", text or "")
+    symbols = [
+        char for char in text
+        if unicodedata.category(char)[0] in {"P", "S"}
+    ]
+    visible = [char for char in text if not char.isspace()]
+    if len(symbols) >= 8 and len(symbols) / max(len(visible), 1) >= 0.3:
+        return True
+    return bool(re.search(r"([^\w\s])\1{5,}", text, flags=re.UNICODE))
+
+
+def has_repeated_content(text):
+    normalized = unicodedata.normalize("NFKC", text or "").casefold()
+    tokens = re.findall(r"[^\W_]+(?:['’][^\W_]+)*", normalized, flags=re.UNICODE)
+
+    for phrase_length in range(1, min(6, len(tokens) // 3) + 1):
+        for start in range(len(tokens) - phrase_length * 2):
+            phrase = tokens[start:start + phrase_length]
+            if (
+                phrase == tokens[start + phrase_length:start + phrase_length * 2]
+                and phrase == tokens[start + phrase_length * 2:start + phrase_length * 3]
+            ):
+                return True
+
+    sentences = re.split(r"[.!?。！？]+", normalized)
+    sentence_counts = {}
+    for sentence in sentences:
+        words = tuple(re.findall(r"[^\W_]+(?:['’][^\W_]+)*", sentence, flags=re.UNICODE))
+        if len(words) >= 4:
+            sentence_counts[words] = sentence_counts.get(words, 0) + 1
+            if sentence_counts[words] >= 2:
+                return True
+    return False
+
+
 def detect_sentiment(text):
     normalized = normalize_text(text)
     positive = sum(normalized.count(word) for word in POSITIVE)

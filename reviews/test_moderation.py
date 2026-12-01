@@ -18,6 +18,31 @@ class ModerationTests(TestCase):
         for text in ['Visit https://spam.example for free money', 'Call me +77011234567 please', 'All people are inferior', 'I will kill you when you arrive']:
             self.assertNotEqual(screen(text)[0], Review.STATUS_PUBLISHED)
 
+    def test_links_symbol_spam_and_repeated_content_are_pending(self):
+        suspicious_reviews = [
+            'Visit http://spam.example for details',
+            'Visit HTTPS://spam.example for details',
+            'Visit www.spam.example for details',
+            'The food was good!!!!!!',
+            '!!!@@@###$$$%%%^^^&&&***',
+            'good good good',
+            'very nice very nice very nice',
+            'The food was fresh and tasty. The food was fresh and tasty.',
+        ]
+        for text in suspicious_reviews:
+            with self.subTest(text=text):
+                self.assertEqual(screen(text)[0], Review.STATUS_PENDING)
+
+    def test_valid_reviews_with_normal_punctuation_and_repeated_words_are_published(self):
+        valid_reviews = [
+            'The food was delicious! The delivery was quick, too.',
+            'Good food and good service. I would recommend this restaurant.',
+            'Very nice, very nice meal overall.',
+        ]
+        for text in valid_reviews:
+            with self.subTest(text=text):
+                self.assertEqual(screen(text)[0], Review.STATUS_PUBLISHED)
+
     def test_text_length_and_fractional_rating_are_rejected(self):
         for updates in [{'comment': 'short'}, {'comment': 'a'*1001}, {'food_rating': 2.5}]:
             response = self.client.post(f'/api/orders/{self.order.pk}/review', {**self.payload(), **updates}, format='json')

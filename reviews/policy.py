@@ -3,6 +3,7 @@ import re
 import unicodedata
 from django.conf import settings
 from django.db import transaction
+from .moderation import contains_link, has_excessive_symbols, has_repeated_content
 from .models import Review, ReviewDecision
 from .services import recalculate_rating
 
@@ -13,10 +14,10 @@ def screen(text, edited=False):
         return Review.STATUS_HIDDEN, 'Threats are not allowed. Remove the threat and submit a corrected review.'
     if re.search(r'\b(fuck\w*|shit|bitch\w*|asshole\w*|сука|суки|бляд\w*|пизд\w*|хуй\w*|мудак\w*)\b', text):
         return Review.STATUS_PENDING, 'Possible abusive language. An administrator will review the text; you can edit it.'
-    if re.search(r'https?://|www\.|\b\S+@\S+\.\S+|(?:\+?\d[ ()-]*){9,}|\b(buy now|free money|go back to your country|all .* are inferior|nigger\w*|faggot\w*)\b|\b(купи сейчас|все .* недолюди)\b', text):
+    if contains_link(text) or re.search(r'\b\S+@\S+\.\S+|(?:\+?\d[ ()-]*){9,}|\b(buy now|free money|go back to your country|all .* are inferior|nigger\w*|faggot\w*)\b|\b(купи сейчас|все .* недолюди)\b', text):
         return Review.STATUS_PENDING, 'Possible spam, personal information or discriminatory language. Review required.'
-    if re.search(r'(.)\1{7,}', text):
-        return Review.STATUS_PENDING, 'Repeated content requires review.'
+    if has_excessive_symbols(text) or has_repeated_content(text) or re.search(r'(.)\1{7,}', text):
+        return Review.STATUS_PENDING, 'Suspicious formatting or repeated content requires review.'
     # External moderation has no silent allow fallback. Local mode is explicitly heuristic.
     if settings.REVIEW_MODERATION_PROVIDER != 'local':
         return Review.STATUS_PENDING, 'External moderation is unavailable. Awaiting administrator review.'
