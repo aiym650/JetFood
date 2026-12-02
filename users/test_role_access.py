@@ -177,3 +177,60 @@ class RoleAccessAndUserFlowTests(TestCase):
         after = client.get('/api/loyalty/')
         self.assertEqual(after.status_code, 200)
         self.assertEqual(str(after.data['available']), '200.00')
+
+    def test_end_to_end_role_order_user_flow(self):
+        client = APIClient()
+        client.force_authenticate(self.customer)
+
+        order_resp = client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Abay Ave 10, Apt 5',
+                'payment_method': 'cash',
+                'promo_code': 'FLOW10',
+                'items': [{'item_id': self.dish.id, 'quantity': 2}],
+                'total_amount': '1.00',
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='denis-userflow-1',
+        )
+        self.assertEqual(order_resp.status_code, 201, order_resp.data)
+        order = Order.objects.get(pk=order_resp.data['id'])
+        self.assertEqual(order.total_amount, Decimal('4100.00'))
+        self.assertEqual(order.status, 'pending')
+
+        client.force_authenticate(self.manager)
+        self.assertEqual(
+            client.post(f'/api/orders/{order.id}/assign/', {'delivery_person_id': self.courier.id}, format='json').status_code,
+            200,
+        )
+        for next_status in ('preparing', 'ready_for_pickup'):
+            self.assertEqual(
+                client.post(f'/api/orders/{order.id}/status/', {'status': next_status}, format='json').status_code,
+                200,
+            )
+
+        client.force_authenticate(self.courier)
+        DeliveryRoute.objects.create(
+            order=order,
+            origin_address=self.restaurant.address,
+            origin_latitude=43.238949,
+            origin_longitude=76.889709,
+            destination_latitude=43.245000,
+            destination_longitude=76.915000,
+            route_distance_meters=2400,
+            estimated_duration_seconds=600,
+        )
+        for next_status in ('delivering', 'delivered'):
+            self.assertEqual(
+                client.post(f'/api/orders/{order.id}/status/', {'status': next_status}, format='json').status_code,
+                200,
+            )
+
+        client.force_authenticate(self.customer)
+        confirm = client.post(f'/api/orders/{order.id}/confirm-delivery/', {}, format='json')
+        self.assertEqual(confirm.status_code, 200, confirm.data)
+        self.assertEqual(confirm.data.get('status'), 'delivered')
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'delivered')
+        self.assertIsNotNone(order.delivery_confirmed_at)

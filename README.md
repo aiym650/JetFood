@@ -13,7 +13,7 @@
 | `24B031744` | | System analysis and role updates, delivery status notifications and UI design, moderated feedback & rating system |
 | `24B032047` | `aiym650` | Database `CHECK`/`UNIQUE` constraints, backend–frontend–database integration, card payment simulation and refunds |
 | `24B031924` | | Backend core, frontend API integration, DRF serializers, menu and restaurant classification |
-| `24B032072` | | Authentication and role access, admin/manager/courier workflows, promo codes, JetPoints cashback, user flow |
+| `24B032072` | `Deniskoken` | Authentication and role access, admin/manager/courier workflows, promo codes, JetPoints cashback, user flow |
 | `24B032221` | | Backend password protection, UI/UX testing (20 UI/UX & 30 frontend tests), bug reporting and fixes |
 
 ---

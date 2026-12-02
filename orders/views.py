@@ -426,6 +426,7 @@ def confirm_delivery(request, order_id):
     return Response(
         {
             "message": "Delivery confirmed.",
+            "status": order.status,
             "delivery_confirmed_at": order.delivery_confirmed_at,
         }
     )
