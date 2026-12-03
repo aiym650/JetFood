@@ -10,7 +10,7 @@
 | Student ID | GitHub username | Contribution |
 |---|---|---|
 | `24B031086` | `Erb01` | Testing, analytics, reports, order summary, integrations, A-to-B delivery map, AI support chat, frontend acceptance tests |
-| `24B031744` | | System analysis and role updates, delivery status notifications and UI design, moderated feedback & rating system |
+| `24B031744` | `araylim-yerzhan` | System analysis and role updates, delivery status notifications and UI design, moderated feedback & rating system |
 | `24B032047` | `aiym650` | Database `CHECK`/`UNIQUE` constraints, backend–frontend–database integration, card payment simulation and refunds |
 | `24B031924` | | Backend core, frontend API integration, DRF serializers, menu and restaurant classification |
 | `24B032072` | `Deniskoken` | Authentication and role access, admin/manager/courier workflows, promo codes, JetPoints cashback, user flow |
@@ -63,10 +63,10 @@ Open `http://localhost:4200/` (Django Admin: `http://localhost:8000/admin/`).
 
 ### 3. Tests
 ```powershell
-# Backend tests (278 tests)
+# Backend tests (296 tests)
 py manage.py test --settings=backend.test_settings --noinput
 
-# Frontend tests (201 tests)
+# Frontend tests (208 tests)
 cd frontend
 npm test -- --watch=false
 ```
