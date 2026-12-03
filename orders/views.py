@@ -287,6 +287,19 @@ def update_order_status(request, order_id):
         )
 
     order.save()
+    if order.status == "delivered":
+        from analytics.models import AnalyticsEvent
+        AnalyticsEvent.objects.create(
+            event_type="order_completed",
+            user=order.customer,
+            metadata={
+                "order_id": order.id,
+                "order_number": order.order_number,
+                "total_amount": str(order.total_amount),
+            },
+        )
+    from users.notifications import notify_order_status
+    notify_order_status(order)
     if order.status == "cancelled":
         from payments.models import Payment
 
@@ -629,6 +642,8 @@ def assign_delivery_person(request, order_id):
         if not payment or payment.status == "paid":
             order.status = "confirmed"
         order.save()
+        from users.notifications import notify_courier_assignment
+        notify_courier_assignment(order)
 
         return Response(
             {"message": f"Delivery person {delivery_person.username} assigned"}

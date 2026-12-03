@@ -573,3 +573,52 @@ class OrderTestCase(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("total_orders", response.data)
         self.assertIn("total_revenue", response.data)
+
+    def test_delivered_order_records_analytics_and_notifications(self):
+        """UI-27 & UI-28: status transitions notify customer and delivered orders log analytics."""
+        from analytics.models import AnalyticsEvent
+        from users.models import Notification
+
+        courier = User.objects.create_user(
+            username="courier_ui2728",
+            password="testpass123",
+            role="delivery",
+        )
+        order = Order.objects.create(
+            order_number="ORD-UI2728",
+            customer=self.customer,
+            delivery_person=courier,
+            status="ready_for_pickup",
+            priority="normal",
+            total_amount=75.00,
+            delivery_address="123 Test St",
+        )
+        DeliveryRoute.objects.create(
+            order=order,
+            origin_address="Kitchen",
+            origin_latitude=43.238949,
+            origin_longitude=76.889709,
+            destination_latitude=43.245000,
+            destination_longitude=76.915000,
+            route_distance_meters=1200,
+            estimated_duration_seconds=300,
+        )
+
+        self.client.force_authenticate(user=courier)
+        for next_status in ("delivering", "delivered"):
+            resp = self.client.post(f"/api/orders/{order.id}/status/", {"status": next_status}, format="json")
+            self.assertEqual(resp.status_code, status.HTTP_200_OK, resp.data)
+
+        notif_count = Notification.objects.filter(
+            user=self.customer,
+            notification_type="order_status",
+            message__contains="ORD-UI2728",
+        ).count()
+        self.assertEqual(notif_count, 2)
+        self.assertTrue(
+            AnalyticsEvent.objects.filter(
+                event_type="order_completed",
+                user=self.customer,
+                metadata__order_number="ORD-UI2728",
+            ).exists()
+        )
