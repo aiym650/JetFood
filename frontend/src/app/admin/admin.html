@@ -31,7 +31,7 @@
               (change)="updateUserRole(user.id, $any($event.target).value)"
               class="role-select"
             >
-              <option *ngFor="let role of roles" [value]="role">{{ i18n.t('roles.' + role) }}</option>
+              <option *ngFor="let role of roles" [value]="role" [selected]="role === user.role">{{ i18n.t('roles.' + role) }}</option>
             </select>
           </td>
           <td>{{ user.phone || '-' }}</td>

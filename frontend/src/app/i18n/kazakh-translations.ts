@@ -142,6 +142,7 @@ export const kazakhTranslations = {
   externalIntegrations: 'Сыртқы интеграциялар', addIntegration: 'Интеграция қосу', editIntegration: 'Интеграцияны өзгерту', integrationName: 'Интеграция атауы',
   integrationType: 'Интеграция түрі', integrationStatus: 'Күйі', testIntegration: 'Интеграцияны тексеру', syncIntegration: 'Интеграцияны синхрондау',
   loadingIntegrations: 'Интеграциялар жүктелуде...', noIntegrations: 'Интеграциялар бапталмаған', showIntegrationLogs: 'Журналды көрсету', hideIntegrationLogs: 'Журналды жасыру',
+  integrationLogs: 'Интеграция журналдары', noIntegrationLogs: 'Әзірге интеграция журналдары жоқ.',
   searchPayments: 'Тапсырыс немесе транзакция бойынша іздеу...', allStatuses: 'Барлық күйлер', allMethods: 'Барлық тәсілдер',
   addedToCartNotice: 'Себетке қосылды', openCart: 'Себетті ашу', lastSync: 'Соңғы синхрондау', test: 'Тексеру', sync: 'Синхрондау',
   integrationTestStarted: 'Интеграцияны тексеру басталды', integrationSyncCompleted: 'Интеграция синхрондалды', integrationRequiredFields: 'Интеграция атауы мен endpoint мекенжайын енгізіңіз.',

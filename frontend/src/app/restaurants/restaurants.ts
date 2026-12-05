@@ -58,20 +58,27 @@ export class RestaurantsPage implements OnInit {
       this.router.navigate(['/dashboard'], { queryParams: { addItem: item.id } });
       return;
     }
-    let cart: Array<{ item: FoodItem; quantity: number }> = [];
+    let cart: Array<{ itemId: number; quantity: number }> = [];
     try {
       const saved = localStorage.getItem(cartKey);
       const parsed = saved ? JSON.parse(saved) : [];
-      if (Array.isArray(parsed)) cart = parsed;
+      if (Array.isArray(parsed)) {
+        cart = parsed.filter(
+          (line): line is { itemId: number; quantity: number } =>
+            Boolean(line) && Number.isSafeInteger(line.itemId) && line.itemId > 0
+            && Number.isSafeInteger(line.quantity) && line.quantity > 0,
+        );
+      }
     } catch {
       cart = [];
     }
-    if (cart.length && cart[0].item?.restaurant !== item.restaurant) {
+    const restaurantMenuIds = new Set(this.menuItems.map(m => m.id));
+    if (cart.length && !restaurantMenuIds.has(cart[0].itemId)) {
       cart = [];
     }
-    const existing = cart.find(line => line.item?.id === item.id);
-    if (existing) existing.quantity += 1;
-    else cart.push({ item, quantity: 1 });
+    const existing = cart.find(line => line.itemId === item.id);
+    if (existing) existing.quantity = Math.min(50, existing.quantity + 1);
+    else cart.push({ itemId: item.id, quantity: 1 });
     localStorage.setItem(cartKey, JSON.stringify(cart));
     this.cartNotice = `${this.i18n.t('addedToCartNotice')}: ${this.i18n.catalogLabel(item.name)}`;
     this.changeDetector.markForCheck();

@@ -74,7 +74,7 @@ export class NotificationsComponent implements OnInit {
   markAsRead(notificationId: number): void {
     this.updating = true;
     this.error = '';
-    this.http.put(`http://localhost:8000/api/auth/notifications/${notificationId}/`, {}).subscribe({
+    this.http.patch(`http://localhost:8000/api/auth/notifications/${notificationId}/`, { is_read: true }).subscribe({
       next: () => {
         this.updating = false;
         this.loadNotifications();
