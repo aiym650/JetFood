@@ -1,16 +1,39 @@
-<main class="payments-page">
+<section class="payments-page">
   <header class="page-heading">
     <p class="eyebrow">JETFOOD</p>
     <h1>{{ i18n.t(canManage ? 'paymentMonitoring' : 'paymentHistory') }}</h1>
     <p>{{ i18n.t('paymentsDescription') }}</p>
   </header>
+  <div class="payments-filters" *ngIf="payments.length">
+    <input
+      type="search"
+      class="ui-input"
+      [(ngModel)]="searchTerm"
+      [placeholder]="i18n.t('searchPayments')"
+      [attr.aria-label]="i18n.t('searchPayments')"
+    />
+    <select class="ui-input" [(ngModel)]="statusFilter" [attr.aria-label]="i18n.t('paymentStatus')">
+      <option value="">{{ i18n.t('allStatuses') }}</option>
+      <option value="pending">{{ paymentStatusLabel('pending') }}</option>
+      <option value="paid">{{ paymentStatusLabel('paid') }}</option>
+      <option value="failed">{{ paymentStatusLabel('failed') }}</option>
+      <option value="refund_requested">{{ paymentStatusLabel('refund_requested') }}</option>
+      <option value="refunded">{{ paymentStatusLabel('refunded') }}</option>
+      <option value="cancelled">{{ paymentStatusLabel('cancelled') }}</option>
+    </select>
+    <select class="ui-input" [(ngModel)]="methodFilter" [attr.aria-label]="i18n.t('paymentMethod')">
+      <option value="">{{ i18n.t('allMethods') }}</option>
+      <option value="online">{{ paymentMethodLabel('online') }}</option>
+      <option value="cash">{{ paymentMethodLabel('cash') }}</option>
+    </select>
+  </div>
   <p *ngIf="loading" class="notice" role="status">{{ i18n.t('loading') }}</p>
   <p *ngIf="error" class="notice error" role="alert">{{ error }}</p>
   <p *ngIf="actionError" class="notice error" role="alert">{{ actionError }}</p>
-  <div *ngIf="!loading && !error && payments.length === 0" class="notice">{{ i18n.t('noPayments') }}</div>
+  <div *ngIf="!loading && !error && filteredPayments.length === 0" class="notice">{{ i18n.t('noPayments') }}</div>
 
-  <div class="payments-list" *ngIf="payments.length">
-    <article class="payment-card" *ngFor="let payment of payments">
+  <div class="payments-list" *ngIf="filteredPayments.length">
+    <article class="payment-card" *ngFor="let payment of filteredPayments">
       <p *ngIf="payment.method === 'online' && payment.provider === 'legacy'" class="commerce-notice">{{ i18n.t('legacyPaymentNotice') }}</p>
       <p *ngIf="payment.method === 'online' && payment.provider === 'freedompay' && payment.is_test" class="commerce-notice">{{ i18n.t('paymentTestMode') }}</p>
       <div class="payment-heading">
@@ -64,4 +87,4 @@
       </form>
     </article>
   </div>
-</main>
+</section>

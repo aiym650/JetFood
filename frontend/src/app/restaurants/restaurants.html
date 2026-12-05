@@ -1,4 +1,4 @@
-<main class="restaurants-page">
+<section class="restaurants-page">
   <header class="page-heading" *ngIf="!selectedRestaurant">
     <div>
       <p class="eyebrow">JETFOOD</p>
@@ -81,6 +81,9 @@
         {{ selectedRestaurant.is_active ? i18n.t('available') : i18n.t('unavailable') }}
       </span>
     </div>
+    <p *ngIf="cartNotice" class="notice" role="status">
+      {{ cartNotice }} · <a routerLink="/dashboard">{{ i18n.t('openCart') }}</a>
+    </p>
     <p *ngIf="menuLoading" class="notice" role="status">{{ i18n.t('loading') }}</p>
     <p *ngIf="menuError" class="notice error" role="alert">{{ menuError }}</p>
     <p *ngIf="!menuLoading && !menuError && menuItems.length === 0" class="notice">
@@ -189,4 +192,4 @@
       </form>
     </section>
   </section>
-</main>
+</section>

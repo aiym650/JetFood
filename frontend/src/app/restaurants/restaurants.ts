@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FoodItem, FoodItemInput, Menu } from '../menu';
 import { Restaurant, RestaurantInput, RestaurantSort, Restaurants } from '../restaurants';
 import { Auth } from '../auth';
@@ -10,7 +10,7 @@ import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-restaurants',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './restaurants.html',
   styleUrl: './restaurants.css',
 })
@@ -48,9 +48,33 @@ export class RestaurantsPage implements OnInit {
   }
   get categories(): string[] { return [...new Set(this.menuItems.map(i => i.category))]; }
   get filteredMenu(): FoodItem[] { return this.menuItems.filter(i => !this.category || i.category === this.category); }
+  cartNotice = '';
+
   addToCart(item: FoodItem): void {
     if (item.is_active === false || !this.selectedRestaurant?.is_active) return;
-    this.router.navigate(['/dashboard'], { queryParams: { addItem: item.id } });
+    const userId = this.currentUser?.id;
+    const cartKey = userId && Number.isSafeInteger(userId) && userId > 0 ? `jetfood-cart-${userId}` : null;
+    if (!cartKey) {
+      this.router.navigate(['/dashboard'], { queryParams: { addItem: item.id } });
+      return;
+    }
+    let cart: Array<{ item: FoodItem; quantity: number }> = [];
+    try {
+      const saved = localStorage.getItem(cartKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(parsed)) cart = parsed;
+    } catch {
+      cart = [];
+    }
+    if (cart.length && cart[0].item?.restaurant !== item.restaurant) {
+      cart = [];
+    }
+    const existing = cart.find(line => line.item?.id === item.id);
+    if (existing) existing.quantity += 1;
+    else cart.push({ item, quantity: 1 });
+    localStorage.setItem(cartKey, JSON.stringify(cart));
+    this.cartNotice = `${this.i18n.t('addedToCartNotice')}: ${this.i18n.catalogLabel(item.name)}`;
+    this.changeDetector.markForCheck();
   }
   currentUser: { role: string; id?: number } | null = null;
   restaurants: Restaurant[] = [];

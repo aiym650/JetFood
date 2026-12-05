@@ -34,6 +34,19 @@
   color: #292521;
 }
 
+.payments-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) repeat(2, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+  .payments-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
 .payment-heading > div span,
 .payment-card dt {
   color: #77716c;

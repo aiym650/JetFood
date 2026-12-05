@@ -115,18 +115,29 @@ export class I18nService {
   private currentLang = new BehaviorSubject<'en' | 'ru' | 'kk'>('en');
   currentLang$ = this.currentLang.asObservable();
 
+  private readonly pageTitles: Record<'en' | 'ru' | 'kk', string> = {
+    en: 'JetFood — Food Delivery',
+    ru: 'JetFood — доставка еды',
+    kk: 'JetFood — тағам жеткізу',
+  };
+
   constructor(@Inject(DOCUMENT) private document: Document) {
     const savedLang = localStorage.getItem('lang') as 'en' | 'ru' | 'kk';
     if (savedLang && (savedLang === 'en' || savedLang === 'ru' || savedLang === 'kk')) {
       this.currentLang.next(savedLang);
     }
-    this.document.documentElement.lang = this.currentLang.value;
+    this.applyDocumentLocale(this.currentLang.value);
   }
 
   setLanguage(lang: 'en' | 'ru' | 'kk'): void {
     this.currentLang.next(lang);
     localStorage.setItem('lang', lang);
+    this.applyDocumentLocale(lang);
+  }
+
+  private applyDocumentLocale(lang: 'en' | 'ru' | 'kk'): void {
     this.document.documentElement.lang = lang;
+    this.document.title = this.pageTitles[lang] ?? this.pageTitles.en;
   }
 
   getCurrentLang(): 'en' | 'ru' | 'kk' {

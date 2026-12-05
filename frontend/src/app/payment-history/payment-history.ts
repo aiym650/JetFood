@@ -14,7 +14,22 @@ import { PaymentRecord, Payments } from '../payments';
 })
 export class PaymentHistoryPage implements OnInit {
   payments: PaymentRecord[] = [];
+  searchTerm = '';
+  statusFilter = '';
+  methodFilter = '';
   currentUser: { role: string } | null = null;
+
+  get filteredPayments(): PaymentRecord[] {
+    const query = this.searchTerm.trim().toLowerCase();
+    return this.payments.filter(p => {
+      if (this.statusFilter && p.status !== this.statusFilter) return false;
+      if (this.methodFilter && p.method !== this.methodFilter) return false;
+      if (!query) return true;
+      return [p.order_number, p.transaction_id, p.customer_name]
+        .filter(Boolean)
+        .some(val => String(val).toLowerCase().includes(query));
+    });
+  }
   loading = false;
   error = '';
   actionError = '';

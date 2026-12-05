@@ -112,6 +112,8 @@ class OrderListCreateView(generics.ListCreateAPIView):
                 PromoRedemption.objects.create(promo=promo, user=request.user, order=order)
             reserve_order(order, bonus_quote['cashback_amount'], bonus_lines)
             create_order_payment(order, data.get('payment_method', 'cash'))
+        from users.notifications import notify_order_created
+        notify_order_created(order)
         return Response(OrderSerializer(order).data, status=201)
 
 
